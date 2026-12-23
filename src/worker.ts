@@ -98,7 +98,7 @@ export class AuctionRoom extends DurableObject<Env> {
         if (operation === 'create' && game) return { response: json({}, 409) }
         if (operation !== 'create' && !game) return { response: json({ error: 'ルームが見つかりません。' }, 404) }
         const creating = !game
-        game ??= { code, host: '', players: [], tables: [], expires: now + config.retention }
+        game ??= { code, host: '', players: [], tables: [], economy: 'products', expires: now + config.retention }
         const advanced = advance(game, now, random)
         try {
           if (operation === 'join' || operation === 'create') {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { act, addPlayer, advance, makeAppraisal, settle, start, totals, view, type Game } from '../src/game'
+import { catalog } from '../src/catalog'
 import { config } from '../src/config'
 import { seeded } from '../scripts/random'
 
@@ -19,8 +20,8 @@ describe('鑑定', () => {
     const midpoints = new Set<number>()
     for (let i = 0; i < 1000; i++) {
       const value = 40 + i % 500
-      const range = makeAppraisal(value, i % 5, a)
-      expect(range).toEqual(makeAppraisal(value, i % 5, b))
+      const range = makeAppraisal(value, i % 5, a, 1)
+      expect(range).toEqual(makeAppraisal(value, i % 5, b, 1))
       expect(range.low).toBeLessThan(value)
       expect(range.high).toBeGreaterThan(value)
       midpoints.add((range.low + range.high) / 2 - value)
@@ -130,5 +131,26 @@ describe('入札と自動進行', () => {
       expect(others.every(t => t.phase === 'bid' && !Object.keys(t.lots[0].bids).length)).toBe(true)
       expect(view(game, first.players[0]).ranking).toHaveLength(first.players.length)
     }
+  })
+})
+
+describe('実在商品のルーム', () => {
+  it('100万円から始まり、商品情報は結果まで隠し、千コイン単位で決済する', () => {
+    expect(catalog).toHaveLength(40)
+    expect(catalog.every(item => item.min >= 100_000 && item.max <= 300_000 && item.min < item.max)).toBe(true)
+    const random = seeded(108)
+    const game: Game = { code: 'ABC234', host: 'p0', players: [], tables: [], economy: 'products', expires: config.retention }
+    for (let i = 0; i < 4; i++) addPlayer(game, '参加者' + i, 'p' + i, 'token-' + i).ready = true
+    expect(game.players.every(p => p.cash === 1_000_000)).toBe(true)
+    start(game, 0, random)
+    advance(game, bidTime, random)
+    const table = game.tables[0]
+    expect(view(game, 'p0').bidStep).toBe(1000)
+    expect(view(game, 'p0').item?.source).toBeUndefined()
+    expect(() => act(game, 'p0', { type: 'bid', amount: 120_001 }, bidTime, random)).toThrow()
+    act(game, 'p0', { type: 'bid', amount: 120_000 }, bidTime, random)
+    advance(game, table.deadline, random)
+    expect(game.players[0].cash).toBe(880_000)
+    expect(view(game, null).item?.source?.url).toMatch(/^https:\/\//)
   })
 })

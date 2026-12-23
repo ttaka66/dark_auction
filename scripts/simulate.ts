@@ -4,9 +4,9 @@ import { seeded } from './random'
 
 type Strategy = (player: Player, range: Appraisal, round: number, random: Random) => number
 const strategies: Record<string, Strategy> = {
-  高額: (_, { low, high }) => Math.min(320, (low + high) / 2 * .91),
+  高額: (_, { low, high }) => Math.min(320_000, (low + high) / 2 * .91),
   中央値: (_, { low, high }) => (low + high) / 2 * .69,
-  慎重: (_, { low, high }) => Math.min(160, low + (high - low) * .32),
+  慎重: (_, { low, high }) => Math.min(160_000, low + (high - low) * .32),
   温存: (_, { low, high }, round) => round < 5 ? 0 : (low + high) / 2 * .82,
   ランダム: (_, { high }, _round, random) => high * (.15 + .55 * random()),
 }
@@ -16,7 +16,7 @@ const games = 2000
 let unsold = 0
 for (let seed = 1; seed <= games; seed++) {
   const random = seeded(seed)
-  const game: Game = { code: 'SIM234', host: '0', players: [], tables: [], expires: 1 }
+  const game: Game = { code: 'SIM234', host: '0', players: [], tables: [], economy: "products", expires: 1 }
   names.forEach((name, i) => { addPlayer(game, name, String(i), String(i)).ready = true })
   start(game, 0, random)
   const table = game.tables[0]

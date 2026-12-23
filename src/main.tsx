@@ -34,8 +34,8 @@ function Rules({ close }: { close: () => void }) {
     <h2>遊び方</h2>
     <ol>
       <li>4〜50人でルームに集まり、全員が準備完了したら作成者が開始します。</li>
-      <li>手持ちは1,000コイン。各ラウンドで自分だけの鑑定範囲を手がかりに、会話や通話で交渉します。</li>
-      <li>10コイン単位で秘密入札します。0コインは辞退です。最高額で落札し、同額の場合は抽選します。</li>
+      <li>手持ちは{number(config.initialCash)}コイン（100万円相当）。各ラウンドで自分だけの鑑定範囲を手がかりに、会話や通話で交渉します。</li>
+      <li>{number(config.bidStep)}コイン単位で秘密入札します。0コインは辞退です。最高額で落札し、同額の場合は抽選します。</li>
       <li>全10ラウンド終了時に、所持金と獲得アイテムの評価額を合わせた総資産で順位を決めます。</li>
     </ol>
     <button className="gold-button" onClick={close}>閉じる</button>
@@ -147,7 +147,7 @@ function App() {
           <h1>DARK<br /><em>AUCTION</em></h1>
           <p className="hero-description">誰も知らない本当の価値。<br />あなただけの鑑定書を手に、入札へ。</p>
         </div>
-        <div className="lot-label"><span>LOT 01</span> 王室の懐中時計</div>
+        <div className="lot-label">写真はイメージです</div>
       </section>
       <section className="entry">
         <div className="entry-heading">
@@ -213,16 +213,16 @@ function Countdown({ deadline }: { deadline: number }) {
   return <div className="countdown" aria-label="残り時間">{String(Math.max(0, Math.ceil((deadline - now) / 1000))).padStart(2, '0')}<small>秒</small></div>
 }
 
-function Bid({ cash, confirmed, pending, submit }: { cash: number; confirmed?: number; pending: boolean; submit: (amount: number) => Promise<unknown> }) {
+function Bid({ cash, step, confirmed, pending, submit }: { cash: number; step: number; confirmed?: number; pending: boolean; submit: (amount: number) => Promise<unknown> }) {
   const [amount, setAmount] = useState('0')
   const [confirm, setConfirm] = useState(false)
-  const max = Math.floor(cash / config.bidStep) * config.bidStep
+  const max = Math.floor(cash / step) * step
   const n = Number(amount)
-  const valid = amount !== '' && Number.isInteger(n) && n >= 0 && n <= max && n % config.bidStep === 0
+  const valid = amount !== '' && Number.isInteger(n) && n >= 0 && n <= max && n % step === 0
   if (confirmed !== undefined) return <p role="status">{confirmed ? number(confirmed) + ' コインで入札を確定しました。' : '辞退を確定しました。'}</p>
   return <div className="bid">
-    <label>入札額（コイン）<input type="number" min={0} max={max} step={config.bidStep} value={amount} disabled={confirm} onChange={e => setAmount(e.target.value)} /></label>
-    <input type="range" aria-label="入札額スライダー" min={0} max={max} step={config.bidStep} value={valid ? n : 0} disabled={confirm} onChange={e => setAmount(e.target.value)} />
+    <label>入札額（コイン）<input type="number" min={0} max={max} step={step} value={amount} disabled={confirm} onChange={e => setAmount(e.target.value)} /></label>
+    <input type="range" aria-label="入札額スライダー" min={0} max={max} step={step} value={valid ? n : 0} disabled={confirm} onChange={e => setAmount(e.target.value)} />
     {confirm ? <div className="confirm">
       <p>{n === 0 ? 'このラウンドの入札を辞退しますか？' : number(n) + ' コインで入札しますか？'}</p>
       <button className="secondary" disabled={pending} onClick={() => setConfirm(false)}>変更する</button>
@@ -249,12 +249,12 @@ function GameScreen({ data, pending, action }: { data: View; pending: boolean; a
         <h2>{phases[data.phase]}</h2>
         {instructions[data.phase] && <p>{instructions[data.phase]}</p>}
         {data.appraisal && <div className="appraisal"><div className="eyebrow">◆ 秘密の鑑定書</div><small>推定価値</small><strong>{number(data.appraisal.low)} 〜 {number(data.appraisal.high)}</strong><small>コイン</small></div>}
-        {data.phase === 'bid' && me && <Bid key={data.round} cash={me.cash} pending={pending} confirmed={data.myBid} submit={amount => action({ type: 'bid', amount })} />}
+        {data.phase === 'bid' && me && <Bid key={data.round} cash={me.cash} step={data.bidStep} pending={pending} confirmed={data.myBid} submit={amount => action({ type: 'bid', amount })} />}
         {result && <div className="settlement">
           <h3>{winner ? winner.name + ' が落札' : '未落札'}</h3>
-          <p>本当の価値 <b>{number(result.value)} コイン</b></p>
+          <p>ゲーム内の評価額 <b>{number(result.value)} コイン</b></p>
           {winner && <><p>落札金額 <b>{number(result.price)} コイン</b></p><p className={result.value >= result.price ? 'gain' : 'loss'}>{result.value >= result.price ? '利益' : '損失'} <b>{signed(result.value - result.price)} コイン</b></p></>}
-          <ul className="players">{data.ranking.map(p => <li key={p.id}><span>{p.name}</span><span>{result.bids[p.id] ? number(result.bids[p.id]) + ' コイン' : '辞退'}</span></li>)}</ul>
+          <ProductSource source={data.item?.source} /><ul className="players">{data.ranking.map(p => <li key={p.id}><span>{p.name}</span><span>{result.bids[p.id] ? number(result.bids[p.id]) + ' コイン' : '辞退'}</span></li>)}</ul>
         </div>}
       </section>
     </div>}
@@ -269,11 +269,17 @@ function GameScreen({ data, pending, action }: { data: View; pending: boolean; a
     {data.phase === 'finished' && <section className="panel">
       <h2>コレクションと総資産の推移</h2>
       {data.ranking.map(p => <details key={p.id}><summary>{p.name} · {p.count} 点</summary>
-        {p.purchases.length ? <ul className="collection">{p.purchases.map(purchase => <li key={purchase.round}><LotImage image={purchase.item.image} name={purchase.item.category + 'のイメージ'} /><div>{purchase.item.name}<br /><small>第{purchase.round}ラウンド · 評価額 {number(purchase.value)} · 落札額 {number(purchase.price)}</small></div></li>)}</ul> : <p>獲得アイテムはありません。</p>}
+        {p.purchases.length ? <ul className="collection">{p.purchases.map(purchase => <li key={purchase.round}><LotImage image={purchase.item.image} name={purchase.item.category + 'のイメージ'} /><div>{purchase.item.name}<br /><small>第{purchase.round}ラウンド · 評価額 {number(purchase.value)} · 落札額 {number(purchase.price)}</small><ProductSource source={purchase.item.source} /></div></li>)}</ul> : <p>獲得アイテムはありません。</p>}
         <div className="scroll"><table><thead><tr>{p.history.map((_, i) => <th key={i}>R{i + 1}</th>)}</tr></thead><tbody><tr>{p.history.map((total, i) => <td key={i}>{number(total)}</td>)}</tr></tbody></table></div>
       </details>)}
     </section>}
   </>
+}
+
+function ProductSource({ source }: { source?: { url: string; referencePrice: number } }) {
+  if (!source) return null
+  const label = new URL(source.url).hostname.endsWith('amazon.co.jp') ? 'Amazonで探す' : '掲載商品を見る'
+  return <div><small>価格の目安 {number(source.referencePrice)}円</small> · <a href={source.url} target="_blank" rel="noreferrer">{label} ↗</a></div>
 }
 
 function FinalResults({ data }: { data: View }) {

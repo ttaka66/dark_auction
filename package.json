@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "e2e": "playwright test",
     "simulate": "tsx scripts/simulate.ts",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "npm run build && wrangler deploy",
+    "import:products": "tsx scripts/import-products.ts"
   },
   "repository": {
     "type": "git",

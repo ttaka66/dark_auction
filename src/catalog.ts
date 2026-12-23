@@ -1,3 +1,4 @@
+import { products } from "./products"
 const groups = [
   { category: '美術品・骨董品', image: 'watch', lots: [
     ['王室の懐中時計', '裏蓋には、歴史から消された王家の紋章が刻まれている。'],
@@ -48,11 +49,27 @@ const groups = [
     ['世界一静かなカスタネット', '新品のようだが、使い込まれている可能性もある。'],
   ] },
 ]
-export const catalog = groups.flatMap(({ category, image, lots }, group) =>
+export const legacyCatalog = groups.flatMap(({ category, image, lots }, group) =>
   lots.map(([name, description], index) => ({
     id: group * 10 + index + 1, name, description, category,
     image: '/items/catalog.png#' + image,
     min: 40 + index * 10, max: 400 + index * 20,
   })),
 )
-export type Item = typeof catalog[number]
+
+export type Product = { name: string; category: string; referencePrice: number; url: string }
+export type Item = {
+  id: number; name: string; category: string; description: string; image: string
+  min: number; max: number; source?: { url: string; referencePrice: number }
+}
+
+export const catalog: Item[] = products.map((product, index) => ({
+  id: index + 1,
+  name: product.name,
+  category: product.category,
+  description: '実在商品のモデルを使った出品です。',
+  image: '/items/catalog.png#' + (product.category === '時計・楽器' ? 'watch' : 'chip'),
+  min: Math.max(100_000, Math.round(product.referencePrice * .55)),
+  max: Math.min(300_000, Math.round(product.referencePrice * 1.45)),
+  source: { url: product.url, referencePrice: product.referencePrice },
+}))

@@ -32,12 +32,12 @@ test('4人が別ブラウザセッションで参加し、再接続後に入札�
   await Promise.all([page, ...guests].map(p => expect(p.getByText('秘密の鑑定書')).toBeVisible()))
   await expect(spectator.getByText('秘密の鑑定書')).toHaveCount(0)
   await Promise.all([page, ...guests].map(async (p, index) => {
-    await p.getByLabel('入札額（コイン）').fill(index === 0 ? '120' : '10')
+    await p.getByLabel('入札額（コイン）').fill(index === 0 ? '120000' : '10000')
     await p.getByRole('button', { name: '入札内容を確認' }).click()
     await p.getByRole('button', { name: '入札を確定' }).click()
   }))
   await expect(spectator.getByRole('heading', { name: '幹事 が落札' })).toBeVisible()
-  await expect(spectator.getByText('120 コイン').first()).toBeVisible()
+  await expect(spectator.getByText('120,000 コイン').first()).toBeVisible()
   await page.close()
 
   await expect(spectator.getByRole('heading', { name: '最終ランキング' })).toBeVisible({ timeout: 85_000 })
@@ -46,7 +46,7 @@ test('4人が別ブラウザセッションで参加し、再接続後に入札�
   const restoredHost = await context.newPage()
   await restoredHost.goto(joinURL)
   await expect(restoredHost.getByRole('heading', { name: '最終ランキング' })).toBeVisible()
-  await expect(restoredHost.locator('.cash strong')).toHaveText('880')
+  await expect(restoredHost.locator('.cash strong')).toHaveText('880,000')
 })
 
 const contextOptions = { viewport: { width: 393, height: 851 }, isMobile: true, hasTouch: true }
